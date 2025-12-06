@@ -1,0 +1,170 @@
+version: '3.9'
+
+services:
+  user_mysql:
+    image: mysql:8.0
+    restart: always
+    container_name: user_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: Vuong19092004
+      MYSQL_DATABASE: user_db
+      MYSQL_USER: user_service
+      MYSQL_PASSWORD: 123456
+    ports:
+      - "3307:3306"
+    volumes:
+      - user_mysql_data:/var/lib/mysql
+    command: --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -pVuong19092004 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  user_service:
+    build:
+      context: ../user_service
+      dockerfile: Dockerfile
+    container_name: user_service
+    restart: always
+    ports:
+      - "8001:8000"
+    depends_on:
+      user_mysql:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql+pymysql://root:Vuong19092004@user_mysql:3306/user_db?charset=utf8mb4
+
+  room_mysql:
+    image: mysql:8.0
+    restart: always
+    container_name: room_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: Vuong19092004
+      MYSQL_DATABASE: room_db
+      MYSQL_USER: room_service
+      MYSQL_PASSWORD: 123456
+    ports:
+      - "3308:3306"
+    volumes:
+      - room_mysql_data:/var/lib/mysql
+    command: --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -pVuong19092004 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  room_service:
+    build:
+      context: ../room_service
+      dockerfile: Dockerfile
+    container_name: room_service
+    restart: always
+    ports:
+      - "8002:8000"
+    depends_on:
+      room_mysql:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql+pymysql://root:Vuong19092004@room_mysql:3306/room_db?charset=utf8mb4
+
+  booking_mysql:
+    image: mysql:8.0
+    restart: always
+    container_name: booking_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: Vuong19092004
+      MYSQL_DATABASE: booking_db
+      MYSQL_USER: booking_service
+      MYSQL_PASSWORD: 123456
+    ports:
+      - "3309:3306"
+    volumes:
+      - booking_mysql_data:/var/lib/mysql
+    command: --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -pVuong19092004 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  booking_service:
+    build:
+      context: ../booking_service
+      dockerfile: Dockerfile
+    container_name: booking_service
+    restart: always
+    ports:
+      - "8003:8000"
+    depends_on:
+      booking_mysql:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql+pymysql://root:Vuong19092004@booking_mysql:3306/booking_db?charset=utf8mb4
+
+  payment_mysql:
+    image: mysql:8.0
+    restart: always
+    container_name: payment_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: Vuong19092004
+      MYSQL_DATABASE: payment_db
+      MYSQL_USER: payment_service
+      MYSQL_PASSWORD: 123456
+    ports:
+      - "3310:3306"
+    volumes:
+      - payment_mysql_data:/var/lib/mysql
+    command: --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -pVuong19092004 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  payment_service:
+    build:
+      context: ../payment_service
+      dockerfile: Dockerfile
+    container_name: payment_service
+    restart: always
+    ports:
+      - "8004:8000"
+    depends_on:
+      payment_mysql:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql+pymysql://root:Vuong19092004@payment_mysql:3306/payment_db?charset=utf8mb4
+
+ # ==================== API GATEWAY ====================
+  api-gateway:
+    build:
+      context: ../gateway
+      dockerfile: Dockerfile
+    container_name: api_gateway
+    restart: always
+    ports:
+      - "8000:8000"  # Cổng mở ra cho bạn dùng (Postman/Web)
+    depends_on:
+      - user_service
+      - room_service
+      - booking_service
+      - payment_service
+    environment:
+      # Phải dùng tên service (user_service) và cổng nội bộ (8000)
+      USER_URL: "http://user_service:8000"
+      ROOM_URL: "http://room_service:8000"
+      BOOKING_URL: "http://booking_service:8000"
+      PAYMENT_URL: "http://payment_service:8000"
+
+
+volumes:
+  user_mysql_data:
+  room_mysql_data:
+  booking_mysql_data:
+  payment_mysql_data:
